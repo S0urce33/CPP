@@ -1,4 +1,4 @@
-//meow~~
+// :3
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,7 +10,7 @@
 #include<time.h>
 #define N 300
 #define VALOR 10
-#define RAND_MAX 400
+#define PASSWORD "admin123"
 
 using namespace std;
 
@@ -25,10 +25,9 @@ public:
     int num;
     int nome;
     int tlm;
-    char es = 0;
-    char presença = 0;
+    bool es = 0;
+    bool presença = 0;
 };
-
 
 std::vector<Normal> lista;
 std::vector<VIP> listaVIP;
@@ -36,18 +35,107 @@ float preco;
 float *ptr = &preco;
 int vip = 0;
 int codigo = 1;
-int evento(int codigo) {
 
+int gravarEstatisticos() {
+    FILE *fp;
+    fp = fopen("estatisticas.txt", "w");
+    if (fp == NULL) {
+        printf("Erro ao abrir o arquivo.\n");
+        return EXIT_FAILURE;
+    }
+    fprintf(fp, "Número de bilhetes normais vendidos: %lu\n", lista.size());
+    fprintf(fp, "Número de bilhetes VIP vendidos: %lu\n", listaVIP.size());
+    fprintf(fp, "Total arrecadado: %.2f €\n", lista.size() * VALOR + listaVIP.size() * VALOR * 0.5);
+    fprintf(fp, "Receita Bilhete Normal: %.2f €\n", lista.size() * VALOR);
+    fprintf(fp, "Receita Bilhete VIP: %.2f €\n", listaVIP.size() * VALOR * 0.5);
+    fprintf(fp, "Valor total descontos VIP: %.2f €\n", listaVIP.size() * VALOR * 0.5);
+    fclose(fp);
+    return EXIT_SUCCESS; 
+}
+
+int carregarVendas() {
+    FILE *fp;
+    fp = fopen("vendas.txt", "r");
+    if (fp == NULL) {
+        printf("Erro ao abrir o arquivo.\n");
+        return EXIT_FAILURE;
+    }
+    char line[100];
+    while (fgets(line, sizeof(line), fp)) {
+        if (strncmp(line, "Bilhetes Normais:", 17) == 0) {
+            while (fgets(line, sizeof(line), fp) && strncmp(line, "Bilhetes VIP:", 13) != 0) {
+                Normal bilhete;
+                sscanf(line, "Número: %d", &bilhete.num);
+                lista.push_back(bilhete);
+            }
+        }
+        if (strncmp(line, "Bilhetes VIP:", 13) == 0) {
+            while (fgets(line, sizeof(line), fp)) {
+                VIP bilhete;
+                sscanf(line, "Número: %d, Nome: %d, TLM: %d", &bilhete.num, &bilhete.nome, &bilhete.tlm);
+                listaVIP.push_back(bilhete);
+            }
+        }
+    }
+    fclose(fp);
+    return EXIT_SUCCESS;
+}
+
+int gravarVendas() {
+
+    FILE *fp;
+    fp = fopen("vendas.txt", "w");
+    if (fp == NULL) {
+        printf("Erro ao abrir o arquivo.\n");
+        return EXIT_FAILURE;
+    }
+    fprintf(fp, "Bilhetes Normais:\n");
+    for (int i = 0; i < lista.size(); i++) {
+        fprintf(fp, "Número: %d\n", lista[i].num);
+    }
+    fprintf(fp, "Bilhetes VIP:\n");
+    for (int i = 0; i < listaVIP.size(); i++) {
+        fprintf(fp, "Número: %d, Nome: %d, TLM: %d\n", listaVIP[i].num, listaVIP[i].nome, listaVIP[i].tlm);
+    }
+    fclose(fp);
+    return EXIT_SUCCESS;
+}
+
+bool authentication(char password[20], bool auth) {
+    if (auth == true) {
+        if (strcmp(password, PASSWORD) == 0) {
+            printf("Acesso de administrador concedido.\n");
+            return EXIT_SUCCESS;
+        } else {
+            printf("Senha incorreta. Acesso de administrador não concedido.\n");
+            return EXIT_FAILURE;
+        }
+    } else {
+        printf("Acesso de administrador não concedido.\n");
+        return EXIT_SUCCESS;
+    }
+}
+
+int evento(void) {
+
+    int codigo;
     while(codigo!= 1 or codigo!=2 or codigo!=3) {
         printf("Digite o código do evento (1, 2 ou 3): ");
         scanf("%d", &codigo);
     }
     if (codigo == 1) {
         printf("Evento 1 selecionado.\n");
+        return 1;
+        
+    } else if (codigo == 2) {
+        printf("Evento 2 selecionado.\n");
+        return 2;
         
     
     } else if (codigo == 3) {
         printf("Evento 3 selecionado.\n");
+        return 3;
+        
 
     }
     return EXIT_SUCCESS;
@@ -67,9 +155,11 @@ int inserirVIP(std::vector<VIP>& listaVIP, float *ptr) {
     int *ptr1 = &bilhete.nome, *ptr2 = &bilhete.tlm, *ptr3 = &bilhete.num;
     bilhete.num = rand() % RAND_MAX;
     printf("Digite o nome do VIP: ");
-    scanf("%d", &bilhete.nome);
+    scanf(" %d", &bilhete.nome);
+    fflush(stdin);
     printf("Digite o número de telefone do VIP: ");
-    scanf("%d", &bilhete.tlm);
+    scanf(" %d", &bilhete.tlm);
+    fflush(stdin);
     printf("%d %d %d", *ptr1, *ptr2, *ptr3);
     sleep(5);
     listaVIP.push_back(bilhete);
@@ -116,10 +206,11 @@ int pesquisarBilhete(std::vector<Normal>& lista, std::vector<VIP>& listaVIP, int
     
 int sortearBilhete(std::vector<VIP>& listaVIP) {
     int numero_sorteado, flag = 0;
-    numero_sorteado = rand() % RAND_MAX;
+    int randmax = listaVIP.size();
+    numero_sorteado = rand() % randmax;
     printf("Número sorteado: %d\n", numero_sorteado);
     while(flag == 0) {
-        numero_sorteado = rand() % RAND_MAX;
+        numero_sorteado = rand() % randmax;
         printf("Número sorteado: %d\n", numero_sorteado);
         for(int i = 0; i < listaVIP.size(); i++) {
             if (listaVIP[i].num == numero_sorteado && listaVIP[i].presença == 1) {
@@ -168,18 +259,18 @@ int ocupacao() {
 int consultar_ocupacao() {
     int counter = 0;
     for(int i = 0; i < lista.size(); i++) {
-        if (lista[i].es == 'E') {
+        if (lista[i].es == 1) {
             printf("Bilhete Normal %d está dentro do evento.\n", lista[i].num);
             counter++;
-        } else if (lista[i].es == 'S') {
+        } else if (lista[i].es == 0) {
             printf("Bilhete Normal %d saiu do evento.\n", lista[i].num);
         }
     }
     for(int i = 0; i < listaVIP.size(); i++) {
-        if (listaVIP[i].es == 'E') {
+        if (listaVIP[i].es == 1) {
             printf("Bilhete VIP %d está dentro do evento.\n", listaVIP[i].num);
             counter++;
-        } else if (listaVIP[i].es == 'S') {
+        } else if (listaVIP[i].es == 0) {
             printf("Bilhete VIP %d saiu do evento.\n", listaVIP[i].num);
         }
     }
@@ -189,15 +280,18 @@ int consultar_ocupacao() {
     return EXIT_SUCCESS;
 }
 
-int menu(){
-    while(true) {
-    system("clear");
-    printf("1 - Inserir bilhete\n");
-    printf("2 - Listar bilhetes\n");
-    printf("3 - Pesquisar bilhete\n");
-    printf("4 - Sortear bilhete\n");
-    printf("5 - Sair\n");
-    printf("6 - Registrar Entrada/Saída\n");
+int menu(int codigo, bool auth){
+    if(auth == true) {
+        printf("Bem-vindo, administrador!\n");
+        sleep(5);
+        while(true) {
+        system("clear");
+        printf("1 - Inserir bilhete\n");
+        printf("2 - Listar bilhetes\n");
+        printf("3 - Pesquisar bilhete\n");
+        printf("4 - Sortear bilhete\n");
+        printf("5 - Sair\n");
+        printf("6 - Registrar Entrada/Saída\n");
         int opt;
         printf("Escolha uma opção: ");
         scanf("%d", &opt);
@@ -252,15 +346,63 @@ int menu(){
             }    
            
                     }
+    } else {
+        printf("Bem-vindo, usuário!\n");
+        sleep(5);
+        while(true) {
+        system("clear");
+        printf("1 - Inserir bilhete\n");
+        printf("2 - Registrar Entrada/Saída\n");
+        printf("3 - Consultar ocupação\n");
+        printf("4 - Sair\n");
+        int opt;
+        printf("Escolha uma opção: ");
+        scanf("%d", &opt);
+        switch(opt) {
+            case 1: {
+            if (lista.size() + listaVIP.size() >= N) {
+                printf("Limite de bilhetes atingido.\n");
+                sleep(5);
+                break;
+            }
+            else {
+                inserirNormal(lista, ptr);
+                break;
                 }
-            
-                
-
-        
-int main(void){
-    menu();
-
-    exit(EXIT_SUCCESS);
+            }
+            case 2: {
+            ocupacao();
+            break;
+            }
+            case 3: {
+            consultar_ocupacao();
+            break;
+            }  
+            case 4:
+                printf("Saindo...\n");
+                return EXIT_SUCCESS;
+            default:
+                printf("Opção inválida.\n");
+                sleep(5);
+                break;           
+        }
+        }
+    }
 }
 
+int main(void){
 
+    printf("Deseja entrar como administrador? (Y/N): ");
+    char temp;
+    scanf(" %c", &temp);
+    if (toupper(temp) == 'Y') {
+        char password[20];
+        printf("Digite a senha: ");
+        scanf("%s", password);
+        menu(evento(), authentication(password, true));
+    } else {
+        printf("Acesso de administrador não concedido.\n");
+        menu(evento(), authentication(0, false));
+    }
+    exit(EXIT_SUCCESS);
+}
