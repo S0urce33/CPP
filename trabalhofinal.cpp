@@ -55,7 +55,7 @@ int gravarEstatisticos() {
 
 int carregarVendas() {
     FILE *fp;
-    fp = fopen("vendas.txt", "r");
+    fp = fopen("vendas.txt1", "r");
     if (fp == NULL) {
         printf("Erro ao abrir o arquivo.\n");
         return EXIT_FAILURE;
@@ -78,17 +78,73 @@ int carregarVendas() {
         }
     }
     fclose(fp);
-    return EXIT_SUCCESS;
-}
-
-int gravarVendas() {
-
-    FILE *fp;
-    fp = fopen("vendas.txt", "w");
+    fp = fopen("vendas2.txt", "r");
     if (fp == NULL) {
         printf("Erro ao abrir o arquivo.\n");
         return EXIT_FAILURE;
     }
+    while (fgets(line, sizeof(line), fp)) {
+        if (strncmp(line, "Bilhetes Normais:", 17) == 0) {
+            while (fgets(line, sizeof(line), fp) && strncmp(line, "Bilhetes VIP:", 13) != 0) {
+                Normal bilhete;
+                sscanf(line, "Número: %d", &bilhete.num);
+                lista.push_back(bilhete);
+            }
+        }
+        if (strncmp(line, "Bilhetes VIP:", 13) == 0) {
+            while (fgets(line, sizeof(line), fp)) {
+                VIP bilhete;
+                sscanf(line, "Número: %d, Nome: %d, TLM: %d", &bilhete.num, &bilhete.nome, &bilhete.tlm);
+                listaVIP.push_back(bilhete);
+            }
+        }
+    }
+    fclose(fp);
+    fp = fopen("vendas3.txt", "r");
+    if (fp == NULL) {
+        printf("Erro ao abrir o arquivo.\n");
+        return EXIT_FAILURE;
+    }
+    while (fgets(line, sizeof(line), fp)) {
+        if (strncmp(line, "Bilhetes Normais:", 17) == 0) {
+            while (fgets(line, sizeof(line), fp) && strncmp(line, "Bilhetes VIP:", 13) != 0) {
+                Normal bilhete;
+                sscanf(line, "Número: %d", &bilhete.num);
+                lista.push_back(bilhete);
+            }
+        }
+        if (strncmp(line, "Bilhetes VIP:", 13) == 0) {
+            while (fgets(line, sizeof(line), fp)) {
+                VIP bilhete;
+                sscanf(line, "Número: %d, Nome: %d, TLM: %d", &bilhete.num, &bilhete.nome, &bilhete.tlm);
+                listaVIP.push_back(bilhete);
+            }
+        }
+    }
+    fclose(fp);                              
+    return EXIT_SUCCESS;
+}
+
+int gravarVendas(int codigo) {
+    const char *nomeArquivo;
+
+    if (codigo == 1) {
+        nomeArquivo = "vendas1.txt";
+    } else if (codigo == 2) {
+        nomeArquivo = "vendas2.txt";
+    } else if (codigo == 3) {
+        nomeArquivo = "vendas3.txt";
+    } else {
+        printf("Código de evento inválido.\n");
+        return EXIT_FAILURE;
+    }
+
+    FILE *fp = fopen(nomeArquivo, "w");
+    if (fp == NULL) {
+        printf("Erro ao abrir o arquivo.\n");
+        return EXIT_FAILURE;
+    }
+
     fprintf(fp, "Bilhetes Normais:\n");
     for (int i = 0; i < lista.size(); i++) {
         fprintf(fp, "Número: %d\n", lista[i].num);
@@ -97,10 +153,10 @@ int gravarVendas() {
     for (int i = 0; i < listaVIP.size(); i++) {
         fprintf(fp, "Número: %d, Nome: %d, TLM: %d\n", listaVIP[i].num, listaVIP[i].nome, listaVIP[i].tlm);
     }
+
     fclose(fp);
     return EXIT_SUCCESS;
 }
-
 bool authentication(char password[20], bool auth) {
     if (auth == true) {
         if (strcmp(password, PASSWORD) == 0) {
@@ -140,7 +196,6 @@ int evento(void) {
     }
     return EXIT_SUCCESS;
 }
-
 
 int inserirNormal(std::vector<Normal>& lista, float *ptr) { //resolver bug adiçao de bilhetes
     Normal bilhete;
@@ -333,6 +388,9 @@ int menu(int codigo, bool auth){
                        }
             case 5:
                        printf("Saindo...\n");
+                       printf("Gravando vendas...\n");
+                       gravarVendas(codigo);
+                       gravarEstatisticos();
                        return EXIT_SUCCESS;
 
             case 6: {
@@ -391,7 +449,8 @@ int menu(int codigo, bool auth){
 }
 
 int main(void){
-
+    carregarVendas();
+    short int codigo = evento();
     printf("Deseja entrar como administrador? (Y/N): ");
     char temp;
     scanf(" %c", &temp);
@@ -399,10 +458,10 @@ int main(void){
         char password[20];
         printf("Digite a senha: ");
         scanf("%s", password);
-        menu(evento(), authentication(password, true));
+        menu(codigo, authentication(password, true));
     } else {
         printf("Acesso de administrador não concedido.\n");
-        menu(evento(), authentication(0, false));
+        menu(codigo, authentication(0, false));
     }
     exit(EXIT_SUCCESS);
 }
